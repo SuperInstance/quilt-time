@@ -5,7 +5,7 @@
   "main": "src/index.js",
   "type": "module",
   "scripts": {
-    "test": "node test/test.js"
+    "test": "node test/test.js && node test/merge.test.js"
   },
   "keywords": [
     "quilt",
