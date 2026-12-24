@@ -245,12 +245,11 @@ export class QuiltTime {
   }
 
   /**
-   * Merge two forks. Returns a new engine with the union of both
-   * histories. Conflicts (same cell, different values, same time)
-   * are resolved by keeping the value with the higher Lamport
-   * counter (encoded as the timestamp here). For real cross-fork
-   * merge, the user is expected to call `rebase()` first to align
-   * the clocks; this is a sketch.
+   * Merge two engines. Returns a new engine with the union of both
+   * histories. Versions are ordered by timestamp; on a tie, by author
+   * and then by value, so the result does not depend on argument order.
+   * The timestamps are per-engine counters, not synchronized clocks;
+   * this is a sketch, not a CRDT.
    */
   static merge(a, b) {
     const merged = new QuiltTime();
@@ -260,34 +259,18 @@ export class QuiltTime {
       cells.set(cid, [...h.versions]);
     }
     for (const [cid, h] of b.cells) {
-      if (cells.has(cid)) {
-        // Append B's versions. Sort by time. On ties, keep B's
-        // (assumed to be the "later" fork).
-        const a_vers = cells.get(cid);
-        const b_vers = [...h.versions];
-        // Mark each with a unique tiebreaker: A's events have a
-        // "tie=0" tag, B's have "tie=1" tag. Higher wins on tie.
-        const tagged = [
-          ...a_vers.map(v => ({ v, tie: 0 })),
-          ...b_vers.map(v => ({ v, tie: 1 })),
-        ].sort((x, y) => {
-          if (x.v.t !== y.v.t) return x.v.t - y.v.t;
-          return x.tie - y.tie;
-        });
-        // Dedupe: skip events with the same (t, tie).
-        const seen = new Set();
-        const out = [];
-        for (const { v, tie } of tagged) {
-          const key = `${v.t}:${tie}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            out.push(new Version(v));
-          }
-        }
-        cells.set(cid, out);
-      } else {
-        cells.set(cid, [...h.versions]);
-      }
+      cells.set(cid, [...(cells.get(cid) || []), ...h.versions]);
+    }
+    // Order by time, then author, then value, so that merge(a, b) and
+    // merge(b, a) give the same history. Identical versions appear once.
+    for (const [cid, versions] of cells) {
+      const keyed = new Map(
+        versions.map(v => [JSON.stringify([v.t, v.author, v.value]), v])
+      );
+      const ordered = [...keyed].sort(([ka, x], [kb, y]) =>
+        x.t - y.t || (x.author < y.author ? -1 : x.author > y.author ? 1 : ka < kb ? -1 : ka > kb ? 1 : 0)
+      );
+      cells.set(cid, ordered.map(([, v]) => new Version(v)));
     }
     // Install in the new engine.
     for (const [cid, versions] of cells) {

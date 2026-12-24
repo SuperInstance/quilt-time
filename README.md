@@ -2,10 +2,10 @@
 
 > **Every cell has a past. Fork, rewind, replay, merge.**
 
-Time travel for Quilt cells. A standalone TypeScript library. No dependencies. Drop it in, give your cells a past.
+Time travel for Quilt cells. A standalone JavaScript library. No dependencies. Drop it in, give your cells a past.
 
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-17%2F17-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-npm%20test-brightgreen)]()
 [![Size](https://img.shields.io/badge/size-~3KB-green)]()
 [![Try it](https://img.shields.io/badge/try-live-7ec699)](https://superinstance.github.io/quilt/landing/quilt-time.html)
 
@@ -15,8 +15,10 @@ Time travel for Quilt cells. A standalone TypeScript library. No dependencies. D
 
 ## ⚡ See it in 30 seconds
 
-```typescript
-import { QuiltTime } from 'quilt-time';
+Not on npm yet: clone this repo and run the snippet from its root.
+
+```javascript
+import { QuiltTime } from './src/index.js';
 
 const q = new QuiltTime();
 
@@ -104,11 +106,12 @@ Every `set` is a new version. Every cell has a history. The engine is undoable, 
 
 ### `replay()` — walk forward
 ```
-   for (const e of q.replay('main')) {
+   const id = q.fork('main');
+   q.set('counter', 250);
+   for (const e of q.replay(id)) {
      console.log(e.cid, e.value, e.t);
    }
-   // counter 250 4
-   // counter 999 5
+   // every set made after the fork, in order
 ```
 
 ### `merge()` — combine two engines
@@ -234,7 +237,7 @@ class QuiltTime {
 - [Quilt (TypeScript)](https://github.com/SuperInstance/quilt) — the canonical reactive runtime
 - [Quilt (Rust)](https://github.com/SuperInstance/quilt-rust) — the desktop runtime
 - [Quilt Live](https://github.com/SuperInstance/quilt-live) — single-file browser runtime
-- [Quilt Mesh](https://github.com/SuperInstance/quilt-mesh) — peer-to-peer cell sync (uses Lamport clocks)
+- [Quilt Mesh](https://github.com/SuperInstance/quilt-mesh) — cross-repo experiments, plus a mesh protocol sketch
 - [Quilt 5-year roadmap](https://github.com/SuperInstance/quilt/blob/main/quilt-roadmap-2026.md)
 
 ## License
